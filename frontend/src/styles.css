@@ -127,12 +127,12 @@ body {
 
 .stage-overlay-pill {
   position: absolute;
-  top: 12px;
+  bottom: 12px;
   left: 12px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(5, 13, 12, 0.82);
-  border: 1px solid rgba(52, 211, 153, 0.4);
+  background: rgba(5, 13, 12, 0.86);
+  border: 1px solid rgba(52, 211, 153, 0.45);
   font-size: 12px;
   font-weight: 700;
   color: #6ee7b7;
