@@ -12,5 +12,6 @@ frontend/dist/
 .env
 *.db
 *.log
+demo/
 Thumbs.db
 .DS_Store

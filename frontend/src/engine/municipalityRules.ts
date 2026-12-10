@@ -153,6 +153,27 @@ export function mapCocoLabelToWasteItem(cocoClass: string): WasteItemId | null {
   return null;
 }
 
+const IMAGENET_KEYWORD_MAP: Array<[WasteItemId, string[]]> = [
+  ["lithium_battery", ["battery", "cellular telephone", "mobile phone", "ipod", "remote control", "power bank", "laptop", "hard disc", "circuit", "modem", "charger"]],
+  ["plastic_film_bag", ["plastic bag", "shopping bag", "trash bag", "grocery bag", "packet", "wrapper"]],
+  ["pizza_box", ["pizza", "carton", "cardboard", "crate", "hamper", "box", "envelope", "paper towel"]],
+  ["coffee_cup", ["coffee mug", "espresso", "cup", "cappuccino", "goblet", "measuring cup"]],
+  ["aluminum_can", ["soda can", "tin", "can opener", "aerosol", "beer can", "oil filter", "ashcan"]],
+  ["glass_jar", ["beer bottle", "wine bottle", "pill bottle", "whiskey jug", "jar", "beaker", "glass", "pitcher"]],
+  ["pet_bottle", ["water bottle", "pop bottle", "soda bottle", "water jug", "nipple", "lotion", "soap dispenser"]],
+  ["food_scraps", ["banana", "apple", "orange", "lemon", "broccoli", "sandwich", "bagel", "doughnut", "burrito", "hotdog", "cucumber", "mushroom", "strawberry", "pineapple"]],
+];
+
+export function mapImageNetLabelToWasteItem(label: string): WasteItemId | null {
+  const low = label.toLowerCase().trim();
+  for (const [itemId, keywords] of IMAGENET_KEYWORD_MAP) {
+    if (keywords.some((kw) => low.includes(kw))) {
+      return itemId;
+    }
+  }
+  return null;
+}
+
 export function evaluateDisposalDecision(params: {
   itemId: WasteItemId;
   cityId: CityId;

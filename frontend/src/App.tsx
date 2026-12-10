@@ -232,7 +232,11 @@ export const App: React.FC = () => {
     setTfReady("loading");
     const m = await loadEdgeVisionModel();
     setTfReady(m ? "ready" : "idle");
-    setStatusMsg(m ? "TensorFlow.js COCO-SSD loaded on WebGL/WASM!" : "Edge fallback active (model download unavailable offline).");
+    setStatusMsg(
+      m
+        ? "Dual Edge-AI loaded on WebGL/WASM (COCO-SSD + MobileNet-1000 ImageNet)!"
+        : "Edge fallback active (model download unavailable offline)."
+    );
   };
 
   const handleUploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,7 +277,7 @@ export const App: React.FC = () => {
         detectedItem = det.itemId;
         bbox = det.bbox;
         conf = det.confidence;
-        mode = `TensorFlow.js (${det.rawLabel})`;
+        mode = det.engineLabel;
       }
 
       const imgData = ctx.getImageData(0, 0, w, h);
@@ -346,7 +350,7 @@ export const App: React.FC = () => {
     setCurrentBbox(bbox);
     setContaminationOverride(null);
     setInferenceMeta({
-      mode: det ? `Edge TF.js Live (${det.rawLabel})` : "Edge Live Pixel Analysis",
+      mode: det ? det.engineLabel : "Edge Live Pixel Analysis",
       latencyMs: latency,
       confidence: conf,
     });
@@ -522,7 +526,7 @@ export const App: React.FC = () => {
           </select>
 
           <span className={`pill ${tfReady === "ready" ? "pill-green" : "pill-blue"}`}>
-            <Cpu size={13} /> {tfReady === "ready" ? "TF.js WebGL Ready" : tfReady === "loading" ? "Loading TF.js..." : "Edge AI (0$ Offline)"}
+            <Cpu size={13} /> {tfReady === "ready" ? "COCO + MobileNet-1000 Ready" : tfReady === "loading" ? "Loading Edge Models..." : "Edge AI (0$ Offline)"}
           </span>
 
           <span className={`pill ${backendOnline ? "pill-green" : "pill-slate"}`}>
@@ -614,7 +618,7 @@ export const App: React.FC = () => {
                 <span className="muted"><b>1-Click Realistic Test Scenarios</b> (runs real pixel contamination analysis):</span>
                 {tfReady === "idle" && (
                   <button className="btn btn-ghost" style={{ padding: "5px 10px", fontSize: 12 }} onClick={handleLoadTfModel}>
-                    <Cpu size={13} /> Preload TF.js COCO-SSD
+                    <Cpu size={13} /> Preload COCO + MobileNet-1000
                   </button>
                 )}
               </div>

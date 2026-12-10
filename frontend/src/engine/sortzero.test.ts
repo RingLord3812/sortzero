@@ -2,8 +2,23 @@ import { describe, expect, it } from "vitest";
 import { analyzeImagePixels } from "./contaminationAnalyzer";
 import { exportActiveLearningBundle } from "./datasetExporter";
 import { calculateImpactLedger, EPA_WARM_FACTORS_KG_CO2E_PER_KG } from "./impactCalculator";
-import { CITIES, evaluateDisposalDecision } from "./municipalityRules";
+import { CITIES, evaluateDisposalDecision, mapImageNetLabelToWasteItem } from "./municipalityRules";
 import type { ScanRecord } from "./types";
+
+describe("ImageNet-1000 (MobileNet) Real-Photo Mapping", () => {
+  it("maps real-world ImageNet classes to accurate waste categories", () => {
+    expect(mapImageNetLabelToWasteItem("water bottle")).toBe("pet_bottle");
+    expect(mapImageNetLabelToWasteItem("pop bottle, soda bottle")).toBe("pet_bottle");
+    expect(mapImageNetLabelToWasteItem("carton")).toBe("pizza_box");
+    expect(mapImageNetLabelToWasteItem("pizza, pizza pie")).toBe("pizza_box");
+    expect(mapImageNetLabelToWasteItem("coffee mug")).toBe("coffee_cup");
+    expect(mapImageNetLabelToWasteItem("plastic bag")).toBe("plastic_film_bag");
+    expect(mapImageNetLabelToWasteItem("beer bottle")).toBe("glass_jar");
+    expect(mapImageNetLabelToWasteItem("cellular telephone, mobile phone")).toBe("lithium_battery");
+    expect(mapImageNetLabelToWasteItem("banana")).toBe("food_scraps");
+    expect(mapImageNetLabelToWasteItem("can opener, tin opener")).toBe("aluminum_can");
+  });
+});
 
 describe("Municipality Rule Graph & Multi-Material Decomposition", () => {
   it("routes clean PET #1 bottle to RECYCLE across all 4 cities", () => {

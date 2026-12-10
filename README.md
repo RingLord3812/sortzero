@@ -1,7 +1,9 @@
 # SortZero — Edge-AI Waste Contamination & Multi-Material Sorting Engine
 
 > **Arbiter Hacks V1 — Theme Track: Rethinking Waste**  
-> Stopping recycling stream contamination ("wish-cycling") at the bin using zero-cost browser Edge-AI, pixel-level surface contamination analysis, municipality-specific rule graphs, EPA WARM v16 CO2e accounting, and open active-learning dataset exports.
+> **Live Demo (GitHub Pages):** https://ringlord3812.github.io/sortzero/  
+> **Repository:** https://github.com/RingLord3812/sortzero  
+> Stopping recycling stream contamination ("wish-cycling") at the bin using zero-cost browser Edge-AI (COCO-SSD + MobileNet-1000), pixel-level surface contamination analysis, municipality-specific rule graphs, EPA WARM v16 CO2e accounting, and open active-learning dataset exports.
 
 ## Why SortZero?
 Across North American, European, and Asian municipal recycling facilities (MRFs), **25–35% of blue-bin loads are contaminated** by wish-cycling: grease-soaked pizza boxes, unemptied poly-lined coffee cups, soft plastic film bags that tangle spinning MRF disc screens, and lithium-ion batteries that trigger sorting-plant fires. A single contaminated item can cause an entire 18 kg office bin—or multi-ton bale—to be rejected to landfill.
@@ -9,8 +11,8 @@ Across North American, European, and Asian municipal recycling facilities (MRFs)
 Existing waste apps simply call a cloud LLM to say *"this is a box -> recycle"*, ignoring **surface contamination**, **multi-material components**, **local municipal rules**, and **real-world offline deployment cost**.
 
 ## Core Capabilities
-1. **Zero-Cost Client-Side Edge Vision & Pixel Contamination Analyzer (`<80ms`, Offline-Ready):**
-   - Runs **TensorFlow.js COCO-SSD** directly on browser WebGL/WASM + a deterministic **RGBA pixel-level contamination engine** detecting dark amber oil/grease saturation on corrugated fiber, liquid residue, and surface inhomogeneity—zero cloud server required.
+1. **Zero-Cost Dual-Model Browser Edge Vision & Pixel Contamination Analyzer (`<80ms`, Offline-Ready):**
+   - Runs **TensorFlow.js COCO-SSD + MobileNet v2 (1,000 ImageNet classes)** directly on browser WebGL/WASM to recognize real uploaded photos (bottles, cartons/pizza boxes, coffee mugs, plastic bags, cans, batteries, glass jars, organic food) + a deterministic **RGBA pixel-level contamination engine** detecting dark amber oil/grease saturation on corrugated fiber, liquid residue, and surface inhomogeneity—zero cloud server required.
 2. **Municipality Rule Graph (4 Real Jurisdictions):**
    - Live rule switching across **San Francisco (Recology 3-Bin)**, **New York City (DSNY)**, **Tokyo (Shibuya 3-Part PET & Resource Separation)**, and **Ho Chi Minh City (Vietnam Law on Environmental Protection 2020)**.
 3. **Multi-Material Component Splitter & 1-Step Prep Directives:**

@@ -1,6 +1,9 @@
 # Arbiter Hacks V1 — Devpost Submission Copy (Theme Track: Rethinking Waste)
 
-> Ready to paste directly into Devpost. Replace `<LIVE_DEMO_URL>` and `<YOUTUBE_DEMO_URL>` after publishing GitHub Pages & uploading your 2–3 minute demo video.
+> Ready to paste directly into Devpost.
+> - **Public GitHub Repo:** https://github.com/RingLord3812/sortzero
+> - **Live Demo URL (GitHub Pages):** https://ringlord3812.github.io/sortzero/
+> - **Demo Video:** Upload `demo/SortZero_ArbiterHacksV1_Demo.mp4` to YouTube/Vimeo and paste the link below.
 
 ---
 
@@ -21,7 +24,7 @@ SortZero directly targets **single-stream recycling contamination ("wish-cycling
 Every day, well-meaning people throw greasy pizza boxes, half-full takeout coffee cups, and plastic grocery bags into recycling bins hoping they'll be recycled. In reality, Material Recovery Facilities (MRFs) reject entire contaminated bales to landfill—and soft film or crushed lithium-ion batteries literally shut down or ignite sorting machinery. Existing AI recycling apps are thin cloud wrappers that say "cardboard -> recycle" without checking whether the cardboard is soaked in oil, whether a coffee cup has 3 different materials, or what the user's actual city accepts. We built **SortZero** so any recycled tablet or laptop mounted above a trash station can run real-time contamination-aware sorting at **$0/month operating cost**.
 
 ## What It Does
-- **Real-Time Edge-AI & Pixel-Level Contamination Analysis:** Combines client-side **TensorFlow.js COCO-SSD** object detection with a deterministic **RGBA pixel contamination engine** that inspects surface luminance drops, dark amber grease saturation on paper fibers, and residue signals in `<80ms` directly in the browser—working completely offline.
+- **Real-Time Dual-Model Edge-AI & Pixel-Level Contamination Analysis:** Combines client-side **TensorFlow.js COCO-SSD + MobileNet v2 (1,000 ImageNet classes)** object recognition for real uploaded photos and webcam frames with a deterministic **RGBA pixel contamination engine** that inspects surface luminance drops, dark amber grease saturation on paper fibers, and residue signals in `<80ms` directly in the browser—working completely offline.
 - **4-City Municipality Rule Graph:** Instantly switches bin verdicts and 1-step prep rules across **San Francisco (Recology)**, **New York City (DSNY)**, **Tokyo (Shibuya 3-part PET separation)**, and **Ho Chi Minh City (Vietnam Law on Environmental Protection 2020)**.
 - **Multi-Material Component Splitter & Hazard Guard:** Decomposes composite items (e.g., Takeout Coffee Cup -> Cardboard Sleeve to Recycle, `#5 PP` Lid per local rules, Poly-Lined Cup to Landfill; Greasy Pizza Box -> tear clean lid to Recycle, route soiled bottom to Compost/Trash) and triggers immediate fire/tangler alerts for Lithium-Ion cells and LDPE film bags.
 - **Live EPA WARM v16 Impact Ledger & Facility Audit Reports:** Tracks diverted kilograms, prevented contamination batches, and `kg CO2e` saved using US EPA WARM v16 emission factors, with 1-click Markdown audit report export.

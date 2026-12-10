@@ -1,12 +1,14 @@
-import { mapCocoLabelToWasteItem } from "./municipalityRules";
+import { mapCocoLabelToWasteItem, mapImageNetLabelToWasteItem } from "./municipalityRules";
 import type { WasteItemId } from "./types";
 
 export interface EdgeDetection {
   itemId: WasteItemId;
   rawLabel: string;
+  engineLabel: string;
   confidence: number;
   bbox: [number, number, number, number]; // normalized [x, y, w, h]
   latencyMs: number;
+  topImageNetTags: string[];
 }
 
 interface CocoPrediction {
@@ -15,24 +17,45 @@ interface CocoPrediction {
   bbox: [number, number, number, number];
 }
 
-interface LoadedCocoModel {
-  detect: (input: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement) => Promise<CocoPrediction[]>;
+interface MobileNetPrediction {
+  className: string;
+  probability: number;
 }
 
-let cachedModel: LoadedCocoModel | null = null;
-let loadPromise: Promise<LoadedCocoModel | null> | null = null;
+interface LoadedModels {
+  coco: {
+    detect: (input: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement) => Promise<CocoPrediction[]>;
+  } | null;
+  mobilenet: {
+    classify: (
+      input: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
+      topk?: number
+    ) => Promise<MobileNetPrediction[]>;
+  } | null;
+}
 
-export async function loadEdgeVisionModel(): Promise<LoadedCocoModel | null> {
-  if (cachedModel) return cachedModel;
+let cachedModels: LoadedModels | null = null;
+let loadPromise: Promise<LoadedModels | null> | null = null;
+
+export async function loadEdgeVisionModel(): Promise<LoadedModels | null> {
+  if (cachedModels && (cachedModels.coco || cachedModels.mobilenet)) return cachedModels;
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
     try {
       const tf = await import("@tensorflow/tfjs");
       await tf.ready();
-      const cocoSsd = await import("@tensorflow-models/coco-ssd");
-      cachedModel = await cocoSsd.load({ base: "lite_mobilenet_v2" });
-      return cachedModel;
+
+      const [cocoRes, mobileRes] = await Promise.allSettled([
+        import("@tensorflow-models/coco-ssd").then((m) => m.load({ base: "lite_mobilenet_v2" })),
+        import("@tensorflow-models/mobilenet").then((m) => m.load({ version: 2, alpha: 0.75 })),
+      ]);
+
+      const coco = cocoRes.status === "fulfilled" ? cocoRes.value : null;
+      const mobilenet = mobileRes.status === "fulfilled" ? mobileRes.value : null;
+      if (!coco && !mobilenet) return null;
+      cachedModels = { coco, mobilenet };
+      return cachedModels;
     } catch {
       return null;
     }
@@ -47,29 +70,84 @@ export async function detectWasteOnEdge(
   height: number
 ): Promise<EdgeDetection | null> {
   const t0 = performance.now();
-  const model = await loadEdgeVisionModel();
-  if (!model) return null;
+  const models = await loadEdgeVisionModel();
+  if (!models) return null;
+
+  let bestBbox: [number, number, number, number] = [0.14, 0.14, 0.72, 0.72];
+  let cocoMatch: { itemId: WasteItemId; label: string; score: number } | null = null;
+  let mobileMatch: { itemId: WasteItemId; label: string; score: number } | null = null;
+  let topTags: string[] = [];
 
   try {
-    const preds = await model.detect(source);
-    const latencyMs = Math.round(performance.now() - t0);
-    for (const p of preds) {
-      const mapped = mapCocoLabelToWasteItem(p.class);
-      if (mapped && p.score >= 0.32) {
-        const [bx, by, bw, bh] = p.bbox;
-        return {
-          itemId: mapped,
-          rawLabel: p.class,
-          confidence: Number(p.score.toFixed(2)),
-          bbox: [
-            Math.max(0, bx / Math.max(1, width)),
-            Math.max(0, by / Math.max(1, height)),
-            Math.min(1, bw / Math.max(1, width)),
-            Math.min(1, bh / Math.max(1, height)),
-          ],
-          latencyMs,
-        };
+    const [cocoPreds, mobilePreds] = await Promise.all([
+      models.coco ? models.coco.detect(source).catch(() => []) : Promise.resolve([]),
+      models.mobilenet ? models.mobilenet.classify(source, 5).catch(() => []) : Promise.resolve([]),
+    ]);
+
+    if (cocoPreds.length > 0) {
+      const primary = cocoPreds[0];
+      const [bx, by, bw, bh] = primary.bbox;
+      bestBbox = [
+        Math.max(0, bx / Math.max(1, width)),
+        Math.max(0, by / Math.max(1, height)),
+        Math.min(1, bw / Math.max(1, width)),
+        Math.min(1, bh / Math.max(1, height)),
+      ];
+      for (const p of cocoPreds) {
+        const mapped = mapCocoLabelToWasteItem(p.class);
+        if (mapped && p.score >= 0.3) {
+          const [x, y, w, h] = p.bbox;
+          bestBbox = [
+            Math.max(0, x / Math.max(1, width)),
+            Math.max(0, y / Math.max(1, height)),
+            Math.min(1, w / Math.max(1, width)),
+            Math.min(1, h / Math.max(1, height)),
+          ];
+          cocoMatch = { itemId: mapped, label: p.class, score: p.score };
+          break;
+        }
       }
+    }
+
+    if (mobilePreds.length > 0) {
+      topTags = mobilePreds.slice(0, 3).map((m) => `${m.className.split(",")[0]} (${Math.round(m.probability * 100)}%)`);
+      for (const m of mobilePreds) {
+        const mapped = mapImageNetLabelToWasteItem(m.className);
+        if (mapped && m.probability >= 0.12) {
+          mobileMatch = { itemId: mapped, label: m.className.split(",")[0], score: m.probability };
+          break;
+        }
+      }
+    }
+
+    const latencyMs = Math.round(performance.now() - t0);
+
+    // Prefer MobileNet-1000 fine-grained classification when available (covers cartons, plastic bags, cans, mugs, batteries),
+    // fused with COCO-SSD's bounding box!
+    if (mobileMatch) {
+      return {
+        itemId: mobileMatch.itemId,
+        rawLabel: mobileMatch.label,
+        engineLabel: cocoMatch
+          ? `TF.js Dual (MobileNet-1000: ${mobileMatch.label} + COCO box)`
+          : `TF.js MobileNet-1000 (${mobileMatch.label})`,
+        confidence: Number(Math.max(mobileMatch.score, cocoMatch?.score ?? 0).toFixed(2)),
+        bbox: bestBbox,
+        latencyMs,
+        topImageNetTags: topTags,
+      };
+    }
+
+    if (cocoMatch) {
+      return {
+        itemId: cocoMatch.itemId,
+        rawLabel: cocoMatch.label,
+        engineLabel: `TF.js COCO-SSD (${cocoMatch.label})`,
+        confidence: Number(cocoMatch.score.toFixed(2)),
+        bbox: bestBbox,
+        latencyMs,
+        topImageNetTags: topTags,
+      };
     }
   } catch {
     return null;
