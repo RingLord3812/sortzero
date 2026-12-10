@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeImagePixels } from "./contaminationAnalyzer";
 import { exportActiveLearningBundle } from "./datasetExporter";
+import { fuseEdgePredictions } from "./edgeVision";
 import { calculateImpactLedger, EPA_WARM_FACTORS_KG_CO2E_PER_KG } from "./impactCalculator";
 import { CITIES, evaluateDisposalDecision, mapImageNetLabelToWasteItem } from "./municipalityRules";
 import type { ScanRecord } from "./types";
@@ -17,6 +18,34 @@ describe("ImageNet-1000 (MobileNet) Real-Photo Mapping", () => {
     expect(mapImageNetLabelToWasteItem("cellular telephone, mobile phone")).toBe("lithium_battery");
     expect(mapImageNetLabelToWasteItem("banana")).toBe("food_scraps");
     expect(mapImageNetLabelToWasteItem("can opener, tin opener")).toBe("aluminum_can");
+    // Real-photo regression tests discovered against live Wikimedia photographs
+    expect(mapImageNetLabelToWasteItem("book jacket, dust cover, dust jacket, dust wrapper")).toBe("pizza_box");
+    expect(mapImageNetLabelToWasteItem("binder, ring-binder")).toBe("pizza_box");
+    expect(mapImageNetLabelToWasteItem("saltshaker, salt shaker")).toBe("glass_jar");
+    expect(mapImageNetLabelToWasteItem("hair spray")).toBe("aluminum_can");
+  });
+
+  it("fuses COCO-SSD and MobileNet-1000 without letting weak guesses override high-confidence COCO cups", () => {
+    // High-confidence COCO cup (0.92) must beat low-confidence MobileNet pill bottle (0.27)
+    const cupRes = fuseEdgePredictions(
+      { itemId: "coffee_cup", label: "cup", score: 0.92 },
+      { itemId: "glass_jar", label: "pill bottle", score: 0.27 }
+    );
+    expect(cupRes?.itemId).toBe("coffee_cup");
+
+    // Generic COCO bottle (0.86) should be refined by MobileNet saltshaker (0.77) into glass_jar
+    const jarRes = fuseEdgePredictions(
+      { itemId: "pet_bottle", label: "bottle", score: 0.86 },
+      { itemId: "glass_jar", label: "saltshaker", score: 0.77 }
+    );
+    expect(jarRes?.itemId).toBe("glass_jar");
+
+    // Printed pizza box: weak COCO cake (0.63) refined by MobileNet book jacket (0.20) -> pizza_box
+    const pizzaRes = fuseEdgePredictions(
+      { itemId: "food_scraps", label: "cake", score: 0.63 },
+      { itemId: "pizza_box", label: "book jacket", score: 0.2 }
+    );
+    expect(pizzaRes?.itemId).toBe("pizza_box");
   });
 });
 

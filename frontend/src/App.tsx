@@ -271,7 +271,7 @@ export const App: React.FC = () => {
       let mode = "Edge Pixel Analyzer";
 
       setTfReady((prev) => (prev === "idle" ? "loading" : prev));
-      const det = await detectWasteOnEdge(canvas, w, h);
+      const det = await detectWasteOnEdge(canvas, w, h, img);
       if (det) {
         setTfReady("ready");
         detectedItem = det.itemId;

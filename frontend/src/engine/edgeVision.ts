@@ -64,24 +64,100 @@ export async function loadEdgeVisionModel(): Promise<LoadedModels | null> {
   return loadPromise;
 }
 
+export interface ModelMatch {
+  itemId: WasteItemId;
+  label: string;
+  score: number;
+}
+
+export interface FusedDecision {
+  itemId: WasteItemId;
+  rawLabel: string;
+  engineLabel: string;
+  confidence: number;
+}
+
+// COCO-SSD classes that are high-precision specialized object categories
+// (unlike generic "bottle" which conflates PET/glass/cans, or "cake"/"book" which trigger on printed cardboard boxes).
+const HIGH_PRECISION_COCO_CLASSES = new Set([
+  "cup",
+  "pizza",
+  "remote",
+  "cell phone",
+  "laptop",
+  "keyboard",
+  "mouse",
+  "banana",
+  "apple",
+  "orange",
+  "broccoli",
+  "sandwich",
+]);
+
+export function fuseEdgePredictions(
+  cocoMatch: ModelMatch | null,
+  mobileMatch: ModelMatch | null
+): FusedDecision | null {
+  if (cocoMatch && mobileMatch) {
+    const cocoIsHighPrecision =
+      HIGH_PRECISION_COCO_CLASSES.has(cocoMatch.label.toLowerCase()) && cocoMatch.score >= 0.6;
+    if (cocoIsHighPrecision && mobileMatch.itemId !== cocoMatch.itemId && mobileMatch.score < 0.5) {
+      return {
+        itemId: cocoMatch.itemId,
+        rawLabel: cocoMatch.label,
+        engineLabel: `TF.js Dual (COCO-SSD: ${cocoMatch.label} + MobileNet verified)`,
+        confidence: Number(cocoMatch.score.toFixed(2)),
+      };
+    }
+    return {
+      itemId: mobileMatch.itemId,
+      rawLabel: mobileMatch.label,
+      engineLabel: `TF.js Dual (MobileNet-1000: ${mobileMatch.label} + COCO box)`,
+      confidence: Number(Math.max(mobileMatch.score, cocoMatch.score).toFixed(2)),
+    };
+  }
+
+  if (mobileMatch) {
+    return {
+      itemId: mobileMatch.itemId,
+      rawLabel: mobileMatch.label,
+      engineLabel: `TF.js MobileNet-1000 (${mobileMatch.label})`,
+      confidence: Number(mobileMatch.score.toFixed(2)),
+    };
+  }
+
+  if (cocoMatch) {
+    return {
+      itemId: cocoMatch.itemId,
+      rawLabel: cocoMatch.label,
+      engineLabel: `TF.js COCO-SSD (${cocoMatch.label})`,
+      confidence: Number(cocoMatch.score.toFixed(2)),
+    };
+  }
+
+  return null;
+}
+
 export async function detectWasteOnEdge(
   source: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement,
   width: number,
-  height: number
+  height: number,
+  classifySource?: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement
 ): Promise<EdgeDetection | null> {
   const t0 = performance.now();
   const models = await loadEdgeVisionModel();
   if (!models) return null;
 
   let bestBbox: [number, number, number, number] = [0.14, 0.14, 0.72, 0.72];
-  let cocoMatch: { itemId: WasteItemId; label: string; score: number } | null = null;
-  let mobileMatch: { itemId: WasteItemId; label: string; score: number } | null = null;
+  let cocoMatch: ModelMatch | null = null;
+  let mobileMatch: ModelMatch | null = null;
   let topTags: string[] = [];
 
   try {
+    const mobileInput = classifySource ?? source;
     const [cocoPreds, mobilePreds] = await Promise.all([
       models.coco ? models.coco.detect(source).catch(() => []) : Promise.resolve([]),
-      models.mobilenet ? models.mobilenet.classify(source, 5).catch(() => []) : Promise.resolve([]),
+      models.mobilenet ? models.mobilenet.classify(mobileInput, 5).catch(() => []) : Promise.resolve([]),
     ]);
 
     if (cocoPreds.length > 0) {
@@ -121,29 +197,10 @@ export async function detectWasteOnEdge(
     }
 
     const latencyMs = Math.round(performance.now() - t0);
-
-    // Prefer MobileNet-1000 fine-grained classification when available (covers cartons, plastic bags, cans, mugs, batteries),
-    // fused with COCO-SSD's bounding box!
-    if (mobileMatch) {
+    const fused = fuseEdgePredictions(cocoMatch, mobileMatch);
+    if (fused) {
       return {
-        itemId: mobileMatch.itemId,
-        rawLabel: mobileMatch.label,
-        engineLabel: cocoMatch
-          ? `TF.js Dual (MobileNet-1000: ${mobileMatch.label} + COCO box)`
-          : `TF.js MobileNet-1000 (${mobileMatch.label})`,
-        confidence: Number(Math.max(mobileMatch.score, cocoMatch?.score ?? 0).toFixed(2)),
-        bbox: bestBbox,
-        latencyMs,
-        topImageNetTags: topTags,
-      };
-    }
-
-    if (cocoMatch) {
-      return {
-        itemId: cocoMatch.itemId,
-        rawLabel: cocoMatch.label,
-        engineLabel: `TF.js COCO-SSD (${cocoMatch.label})`,
-        confidence: Number(cocoMatch.score.toFixed(2)),
+        ...fused,
         bbox: bestBbox,
         latencyMs,
         topImageNetTags: topTags,

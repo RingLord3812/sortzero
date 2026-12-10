@@ -155,11 +155,11 @@ export function mapCocoLabelToWasteItem(cocoClass: string): WasteItemId | null {
 
 const IMAGENET_KEYWORD_MAP: Array<[WasteItemId, string[]]> = [
   ["lithium_battery", ["battery", "cellular telephone", "mobile phone", "ipod", "remote control", "power bank", "laptop", "hard disc", "circuit", "modem", "charger"]],
-  ["plastic_film_bag", ["plastic bag", "shopping bag", "trash bag", "grocery bag", "packet", "wrapper"]],
-  ["pizza_box", ["pizza", "carton", "cardboard", "crate", "hamper", "box", "envelope", "paper towel"]],
-  ["coffee_cup", ["coffee mug", "espresso", "cup", "cappuccino", "goblet", "measuring cup"]],
-  ["aluminum_can", ["soda can", "tin", "can opener", "aerosol", "beer can", "oil filter", "ashcan"]],
-  ["glass_jar", ["beer bottle", "wine bottle", "pill bottle", "whiskey jug", "jar", "beaker", "glass", "pitcher"]],
+  ["plastic_film_bag", ["plastic bag", "shopping bag", "trash bag", "grocery bag", "mailbag", "plastic wrap", "cellophane"]],
+  ["pizza_box", ["pizza", "carton", "cardboard", "book jacket", "binder", "comic book", "packet", "crate", "hamper", "box", "envelope", "paper towel"]],
+  ["coffee_cup", ["coffee mug", "espresso", "cup", "cappuccino", "measuring cup"]],
+  ["aluminum_can", ["soda can", "tin", "can opener", "aerosol", "beer can", "oil filter", "ashcan", "hair spray", "cocktail shaker", "milk can"]],
+  ["glass_jar", ["beer bottle", "wine bottle", "pill bottle", "whiskey jug", "saltshaker", "salt shaker", "jar", "beaker", "glass", "pitcher", "perfume", "goblet", "vase"]],
   ["pet_bottle", ["water bottle", "pop bottle", "soda bottle", "water jug", "nipple", "lotion", "soap dispenser"]],
   ["food_scraps", ["banana", "apple", "orange", "lemon", "broccoli", "sandwich", "bagel", "doughnut", "burrito", "hotdog", "cucumber", "mushroom", "strawberry", "pineapple"]],
 ];
